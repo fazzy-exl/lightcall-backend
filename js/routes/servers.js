@@ -3,6 +3,15 @@ const router = express.Router();
 const { randomBytes } = require("crypto");
 const pool = require("../database");
 
+router.get("/health", async (req, res) => {
+    try {
+        await pool.query("SELECT 1");
+        res.json({ ok: true });
+    } catch (err) {
+        res.status(500).json({ ok: false });
+    }
+});
+
 // GET /servers/by-code/:invite_code/full
 router.get("/servers/by-code/:invite_code/full", async (req, res) => {
     const { invite_code } = req.params;
@@ -277,16 +286,6 @@ router.put("/servers/:server_id/rename", async (req, res) => {
     } catch (err) {
         console.error("Erreur rename server:", err);
         res.status(500).json({ error: "Erreur serveur" });
-    }
-});
-
-router.get("/health", async (req, res) => {
-    try {
-        await pool.query("SELECT 1");
-        res.json({ ok: true });
-    } catch (err) {
-        console.error("health:", err);
-        res.status(500).json({ ok: false, error: err.message });
     }
 });
 
