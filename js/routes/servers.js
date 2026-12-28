@@ -280,4 +280,13 @@ router.put("/servers/:server_id/rename", async (req, res) => {
     }
 });
 
+router.get("/health", async (req, res) => {
+    try {
+        await pool.query("SELECT 1");
+        res.json({ ok: true });
+    } catch (err) {
+        res.status(500).json({ ok: false });
+    }
+});
+
 module.exports = router;
