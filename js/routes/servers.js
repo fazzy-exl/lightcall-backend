@@ -285,7 +285,8 @@ router.get("/health", async (req, res) => {
         await pool.query("SELECT 1");
         res.json({ ok: true });
     } catch (err) {
-        res.status(500).json({ ok: false });
+        console.error("health:", err);
+        res.status(500).json({ ok: false, error: err.message });
     }
 });
 
