@@ -3,7 +3,14 @@ const { Pool } = require("pg");
 
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false }
+    ssl: { rejectUnauthorized: false },
+    idleTimeoutMillis: 600000,   // garde les connexions ouvertes 10 minutes au lieu de 10 secondes
+    keepAlive: true
+});
+
+// Si Supabase ferme une connexion inactive, on le note au lieu de faire planter le serveur
+pool.on("error", (err) => {
+    console.error("Erreur sur une connexion inactive de la base :", err.message);
 });
 
 async function initDB() {

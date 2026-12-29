@@ -2,18 +2,21 @@ const express = require("express");
 const router = express.Router();
 const pool = require("../database");
 
-// GET /messages/:channel_id
+// GET /messages/:channel_id  (les 50 DERNIERS messages, du plus ancien au plus récent)
 router.get("/messages/:channel_id", async (req, res) => {
     const { channel_id } = req.params;
     try {
         const result = await pool.query(
-            `SELECT messages.id, messages.content, messages.created_at,
-                    users.id AS user_id, users.username, users.avatar_url
-             FROM messages
-                      JOIN users ON users.id = messages.user_id
-             WHERE messages.channel_id = $1
-             ORDER BY messages.created_at ASC
-                 LIMIT 50`,
+            `SELECT * FROM (
+                               SELECT messages.id, messages.content, messages.created_at,
+                                      users.id AS user_id, users.username, users.avatar_url
+                               FROM messages
+                                        JOIN users ON users.id = messages.user_id
+                               WHERE messages.channel_id = $1
+                               ORDER BY messages.created_at DESC, messages.id DESC
+                                   LIMIT 50
+                           ) latest
+             ORDER BY created_at ASC, id ASC`,
             [channel_id]
         );
         res.json(result.rows);
