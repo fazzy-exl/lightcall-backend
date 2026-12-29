@@ -16,20 +16,30 @@ router.get("/health", async (req, res) => {
 router.get("/servers/by-code/:invite_code/full", async (req, res) => {
     const { invite_code } = req.params;
     try {
-        const server = await pool.query(
-            `SELECT id, name, owner_id, invite_code FROM servers WHERE invite_code = $1`,
-            [invite_code]
-        );
+        // Les 3 requêtes partent en même temps (au lieu d'attendre l'une après l'autre)
+        const [server, channels, members] = await Promise.all([
+            pool.query(
+                `SELECT id, name, owner_id, invite_code FROM servers WHERE invite_code = $1`,
+                [invite_code]
+            ),
+            pool.query(
+                `SELECT c.id, c.name, c.type
+                 FROM channels c
+                 JOIN servers s ON s.id = c.server_id
+                 WHERE s.invite_code = $1`,
+                [invite_code]
+            ),
+            pool.query(
+                `SELECT users.id, users.username, users.avatar_url, server_members.role
+                 FROM server_members
+                 JOIN users ON users.id = server_members.user_id
+                 JOIN servers ON servers.id = server_members.server_id
+                 WHERE servers.invite_code = $1`,
+                [invite_code]
+            )
+        ]);
+
         if (!server.rows[0]) return res.status(404).json({ error: "Serveur introuvable" });
-
-        const serverId = server.rows[0].id;
-
-        const channels = await pool.query(`SELECT id, name, type FROM channels WHERE server_id = $1`, [serverId]);
-        const members = await pool.query(
-            `SELECT users.id, users.username, users.avatar_url, server_members.role
-             FROM server_members JOIN users ON users.id = server_members.user_id
-             WHERE server_members.server_id = $1`, [serverId]
-        );
 
         res.json({
             ...server.rows[0],
