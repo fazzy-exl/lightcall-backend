@@ -254,6 +254,37 @@ router.post("/servers/join-by-code", async (req, res) => {
     }
 });
 
+// POST /servers/leave
+router.post("/servers/leave", async (req, res) => {
+    const { server_id, user_id } = req.body;
+
+    if (!server_id || !user_id) {
+        return res.status(400).json({ error: "Missing server_id or user_id" });
+    }
+
+    try {
+        const server = await pool.query(`SELECT owner_id FROM servers WHERE id = $1`, [server_id]);
+        if (!server.rows[0]) {
+            return res.status(404).json({ error: "Serveur introuvable" });
+        }
+        if (String(server.rows[0].owner_id) === String(user_id)) {
+            return res.status(403).json({ error: "Le propriétaire ne peut pas quitter son serveur. Supprime-le plutôt." });
+        }
+
+        const result = await pool.query(
+            `DELETE FROM server_members WHERE server_id = $1 AND user_id = $2`,
+            [server_id, user_id]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: "Tu n'es pas membre de ce serveur" });
+        }
+        res.json({ success: true });
+    } catch (err) {
+        console.error("Erreur leave server:", err);
+        res.status(500).json({ error: "Erreur serveur" });
+    }
+});
+
 // DELETE /servers/:server_id/delete
 router.delete("/servers/:server_id/delete", async (req, res) => {
     const { server_id } = req.params;
